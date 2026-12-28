@@ -1,22 +1,42 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { TodoData } from "@/lib/parse/todo";
+import { ListIdContext } from "@/lib/listId";
 import { easeOut, spring, tween } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Placeholder } from "./shared";
 import type { CardProps } from "./types";
 
 export function TodoList({ data, interactive }: CardProps<TodoData>) {
-  const [done, setDone] = useState<Record<string, boolean>>({});
+  // Ticks are stored per list, so the same item in two lists stays independent.
+  const storageKey = `shapeshift:ticks:${useContext(ListIdContext)}`;
+  const [done, setDone] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey) ?? "{}");
+    } catch {
+      return {};
+    }
+  });
+  const toggle = (key: string, on: boolean) => {
+    const next = { ...done, [key]: on };
+    setDone(next);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      // Storage full or blocked: keep the ticks for this session.
+    }
+  };
   const reduce = useReducedMotion();
 
   return (
     <ul className="flex flex-col">
       {data.items.map((item, i) => {
-        const checked = Boolean(done[item]);
+        // Repeated items ("milk, milk") each get their own tick.
+        const tickKey = `${item}#${data.items.slice(0, i).filter((x) => x === item).length}`;
+        const checked = Boolean(done[tickKey]);
         const id = `todo-${i}-${item}`;
         return (
           <motion.li
@@ -31,7 +51,7 @@ export function TodoList({ data, interactive }: CardProps<TodoData>) {
               id={id}
               checked={checked}
               disabled={!interactive}
-              onCheckedChange={(v) => setDone((d) => ({ ...d, [item]: v === true }))}
+              onCheckedChange={(v) => toggle(tickKey, v === true)}
             />
             <label htmlFor={id} className={cn("relative text-[15px] leading-[22px] transition-colors duration-200", checked && "text-muted-foreground")}>
               {item}
