@@ -22,6 +22,7 @@ import { IntentPalette } from "./IntentPalette";
 import { LatencyHud } from "./LatencyHud";
 import { MorphContainer } from "./MorphContainer";
 import { RecentStack } from "./RecentStack";
+import { ListIdContext } from "@/lib/listId";
 import { newId, type SavedItem, savedItems } from "@/lib/savedItems";
 import { notify } from "@/lib/notify";
 
@@ -318,7 +319,9 @@ export function Shapeshift() {
               >
                 <GhostPreview ghost={ghost}>
                   <DraftContext value={draft}>
-                    <IntentCard intent={intent} text={text} signals={gated} readiness={readiness} ghost={ghost} editing={editingId !== null} onConfirm={complete} />
+                    <ListIdContext value={draftId}>
+                      <IntentCard intent={intent} text={text} signals={gated} readiness={readiness} ghost={ghost} editing={editingId !== null} onConfirm={complete} />
+                    </ListIdContext>
                   </DraftContext>
                 </GhostPreview>
               </motion.div>
